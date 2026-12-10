@@ -341,6 +341,27 @@ a.pb{text-decoration:none;color:var(--ink)}
 /* ---------- phones & touch ---------- */
 .mini,#mFilterBtn,.mlist-x{display:none}
 .rscrim,.rdone{display:none}
+.vbar{display:flex;align-items:center;gap:6px;box-sizing:border-box;width:100%;padding:6px 8px;background:var(--chrome);border-bottom:1px solid var(--chrome-line);position:sticky;top:0;left:0;z-index:7}
+.vbar select{flex:1;min-width:0}
+.vbar .pb{white-space:nowrap}
+.vbar.t{top:auto;justify-content:flex-end}
+.scards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));align-content:start;gap:8px;padding:8px;background:var(--chrome)}
+.scard{min-width:0;padding:10px 12px;background:var(--paper);border:1px solid var(--chrome-line);border-radius:8px;cursor:pointer}
+.scard.on{border-color:var(--sel);box-shadow:inset 3px 0 0 var(--sel)}
+.scard h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:0 0 7px;font-size:15.5px}
+.scard h3 b{overflow-wrap:anywhere}
+.scard .rk{color:var(--ink-3);font-size:12px;font-weight:400}
+.scard dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 10px;margin:0;font-size:13px}
+.scard .f{min-width:0}
+.scard .f.w2{grid-column:span 2}
+.scard .f.w3{grid-column:1/-1}
+.scard dt{color:var(--ink-3);font-size:10.5px}
+.scard dd{margin:0;overflow-wrap:anywhere}
+.scard .f.w3 dd{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}   /* tap the card for the rest */
+.scard dd.cf-good,.scard dd.cf-bad,.scard dd.cf-neu{justify-self:start;display:inline-block;padding:0 6px;border-radius:4px}
+.scard dd.cf-good{background:var(--good-bg);color:var(--good-ink)}
+.scard dd.cf-bad{background:var(--bad-bg);color:var(--bad-ink)}
+.scard dd.cf-neu{background:var(--neu-bg);color:var(--neu-ink)}
 .mcard{position:absolute;left:8px;bottom:8px;z-index:12;width:min(380px,calc(100% - 16px));max-height:calc(100% - 60px);overflow:auto;box-sizing:border-box;background:var(--paper);border:1px solid var(--chrome-line);border-radius:10px;box-shadow:var(--shadow);padding:10px 12px;font-size:12.5px}
 .mcard[hidden]{display:none}
 .mcard .tt-h{padding-right:30px;flex-wrap:wrap}
@@ -368,6 +389,7 @@ a.pb{text-decoration:none;color:var(--ink)}
 }
 
 @media (max-width: 640px), (max-height: 520px) and (max-width: 1024px) and (pointer: coarse){
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* no font inflation sideways */
   body{height:100vh;height:100dvh}
   .full{display:none}
   .mini{display:inline}
@@ -987,6 +1009,7 @@ function render(){
     sheetEl.innerHTML = '<div class="empty">' + msg + '</div>';
     st.cell = {r:0, c:1}; updateFormula(); updateStatus(); computeTimer(); tick(); return;
   }
+  if(phone.matches && phoneView === "cards"){ renderCards(); return; }
   let h = '<table class="xl"><colgroup><col style="width:' + (phone.matches ? 6 : 40) + 'px">' + cols.map(c => '<col style="width:' + c.w + 'px">').join("") + '</colgroup><thead>';
   h += '<tr class="letters"><th class="rh" aria-hidden="true"></th>' + cols.map((c,i) => '<th class="' + (i === f1 ? "fz1" : i === f2 ? "fz2" : "") + '" data-ci="' + i + '" aria-hidden="true">' + LET[i] + '</th>').join("") + '</tr>';
   h += '<tr class="fields"><th class="rh num" aria-hidden="true">1</th>' + cols.map((c,i) => '<th class="' + (i === f1 ? "fz1 " : i === f2 ? "fz2 " : "") + (so.c === i ? "sorted" : "") + '" data-sort="' + i + '" title="' + esc(c.t) + ' 기준 정렬" scope="col">' + esc(c.t) + '<span class="sorter" aria-hidden="true">' + (so.c === i ? (so.dir > 0 ? "▲" : "▼") : "▾") + '</span></th>').join("") + '</tr></thead><tbody>';
@@ -997,6 +1020,7 @@ function render(){
   });
   h += '</tbody></table>';
   sheetEl.innerHTML = h;
+  if(phone.matches) sheetEl.insertAdjacentHTML("afterbegin", viewBar(true));
   sheetEl.style.setProperty("--z", (13 * st.z / 100) + "px");
   sheetEl.style.setProperty("--rowh", Math.round((phone.matches ? 38 : 28) * st.z / 100) + "px");
   placeFrozen(); watchFrozen();
@@ -2356,6 +2380,45 @@ function flagTabs(){
   document.querySelectorAll(".rtab").forEach(t => t.classList.toggle("has", !!on[t.dataset.r]));
   document.querySelectorAll(".rdone").forEach(b => b.textContent = countText());
 }
+
+/* phones: each row of a sheet becomes a card, so nothing runs off the side */
+let phoneView = store.get("phoneView", "cards");
+function viewBar(table){
+  const so = st.sort[st.sheet];
+  return '<div class="vbar' + (table ? " t" : "") + '">' + (table ? '<button class="pb" data-view="cards">카드로 보기</button>' :
+    '<select class="sel" id="cSort" aria-label="정렬 기준">' + cols.map((c, i) => '<option value="' + i + '"' + (so.c === i ? " selected" : "") + '>' + esc(c.t) + ' 순</option>').join("") + '</select>' +
+    '<button class="pb" data-dir="1">' + (so.dir > 0 ? "▲ 오름" : "▼ 내림") + '</button><button class="pb" data-view="table">표로 보기</button>') + '</div>';
+}
+function cardField(c, i){
+  const text = c.h.replace(/<[^>]*>/g, "").trim();
+  if(/^[–—]?$/.test(text) && !/<input/.test(c.h)) return "";             // empty cells only take up room
+  const len = [...text].reduce((n, ch) => n + (ch > "\u2000" ? 1.7 : 1), 0);   // Korean is wider than Latin
+  const cls = (c.cls || "").split(" ").filter(k => !/^(fz1|fz2|r|c)$/.test(k)).join(" ");
+  return '<div class="f' + (len > 28 ? " w3" : len > 13 ? " w2" : "") + '"><dt>' + esc(cols[i].t) + '</dt><dd class="' + cls + '">' + c.h + '</dd></div>';
+}
+function renderCards(){
+  const rank = cols.findIndex(c => c.t === "순위"), name = cols.findIndex(c => c.t === "학교");
+  sheetEl.innerHTML = viewBar(false) + '<div class="scards">' + rows.map((r, ri) =>
+    '<article class="scard' + (r.id === st.sel ? " on" : "") + '" data-ri="' + ri + '" tabindex="0"><h3><span class="rk">' + r.cells[rank].h + '위</span>' + r.cells[name].h + '</h3>' +
+    '<dl>' + r.cells.map((c, i) => i === rank || i === name ? "" : cardField(c, i)).join("") + '</dl></article>').join("") + '</div>';
+  const at = rows.findIndex(r => r.id === st.sel);
+  st.cell.r = at >= 0 ? at : Math.max(0, Math.min(st.cell.r, rows.length - 1)); st.cell.c = Math.min(st.cell.c, cols.length - 1);
+  updateFormula(); updateStatus(); computeTimer(); tick();
+}
+sheetEl.addEventListener("click", e => {
+  const view = e.target.closest("[data-view]");
+  if(view){ phoneView = view.dataset.view; store.set("phoneView", phoneView); render(); sheetEl.scrollTop = 0; sheetEl.scrollLeft = 0; return; }
+  if(e.target.closest("[data-dir]")){ st.sort[st.sheet].dir *= -1; render(); sheetEl.scrollTop = 0; return; }
+  const item = e.target.closest(".scard");
+  if(!item || e.target.closest("input,a,button")) return;
+  sheetEl.querySelectorAll(".scard.on").forEach(x => x.classList.remove("on"));
+  item.classList.add("on");
+  selectRow(Number(item.dataset.ri), {scroll:false, open:true});
+});
+sheetEl.addEventListener("change", e => {
+  if(e.target.id !== "cSort") return;
+  st.sort[st.sheet] = {c:Number(e.target.value), dir:1}; render(); sheetEl.scrollTop = 0;
+});
 
 /* the search box lives in the formula bar on phones */
 const searchEl = document.querySelector(".search"), searchHome = searchEl.parentNode;
