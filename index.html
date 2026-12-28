@@ -595,7 +595,9 @@ a.ank:hover{text-decoration:underline}
 .rb.ex[aria-pressed="true"]{background:var(--bad-bg);border-color:var(--bad-ink);color:var(--bad-ink)}
 .ribbon .rpanel[data-p="filter"] .grp-body:has(> .ex){flex-wrap:nowrap}
 .rpanel[data-p="filter"] select.sel{min-width:0}
-@media (min-width:641px) and (max-width:1100px){.rpanel[data-p="filter"] select.sel{max-width:170px}}   /* keeps the ribbon from growing a row on small windows */
+/* these two keep the ribbon from growing a row */
+@media (min-width:641px){.rpanel[data-p="filter"] .grp{padding:0 8px}}
+@media (min-width:641px) and (max-width:1300px){.rpanel[data-p="filter"] select.sel{max-width:170px}}
 </style>
 
 <header class="titlebar">
@@ -649,6 +651,7 @@ a.ank:hover{text-decoration:underline}
     <div class="grp"><div class="grp-body"><select class="sel" id="fReapply" aria-label="재지원 공식 안내"><option value="">전체</option><option value="new">새로 심사</option><option value="ok">재지원 가능</option><option value="prev">이전 원서 참고</option><option value="xfer">편입으로 안내</option><option value="rare">합격 드묾</option><option value="unk">공식 안내 없음</option><option value="cap">지원 횟수 제한</option><option value="int">관심도 반영(CDS)</option><option value="un">비공식 후기 있음</option></select></div><div class="grp-label" id="raLabel">재지원</div></div>
     <div class="grp"><div class="grp-body"><select class="sel" id="fSpecial" aria-label="특별 요구"><option value="">전체</option><option value="any">특별 요구 있음</option><option value="tr">해외 성적표 평가 필요</option><option value="sep">아너스 별도 지원서</option><option value="sup">아너스 추가 에세이 (원서 안)</option><option value="after">합격 후 아너스 지원</option><option value="auto">아너스 자동 심사 (마감 조건)</option></select></div><div class="grp-label">특별 요구</div></div>
     <div class="grp"><div class="grp-body"><button class="rb uc" id="ucBtn" aria-haspopup="dialog">UC 특이 규칙</button></div><div class="grp-label">UC 9개 캠퍼스 중 8곳</div></div>
+    <div class="grp"><div class="grp-body" id="ivyBox"></div><div class="grp-label">아이비리그 8개교</div></div>
     <div class="grp"><div class="grp-body"><button class="rb" id="resetBtn">필터 지우기</button></div><div class="grp-label">초기화</div></div>
   </div>
   <div class="rpanel" data-p="map" hidden>
@@ -1450,7 +1453,7 @@ document.getElementById("helpBtn").addEventListener("click", () => {
   layer.innerHTML = '<div class="scrim" data-close="1"></div><div class="dlg" role="dialog" aria-label="사용 안내"><div class="dlg-h"><h2>사용 안내</h2><button class="xbtn" data-close="1" aria-label="닫기"><svg width="15" height="15" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div><div class="dlg-b">' +
     '<h3>기본 조작</h3><ul>' +
     '<li><b>홈</b> 탭: 학교 검색(영문·한글), 순위 범위(T10~T100 또는 "상위 __위"), 전형 종류 필터.</li>' +
-    '<li><b>요건 필터</b> 탭: SAT/ACT 필수 여부, 기본 에세이 필수 여부, Coalition(Scoir) 지원 가능 여부, 필요한 추천서 수(0부·1부 이하·2부 이하·3부), 인터뷰 유무, CS 복수전공 가능 여부, 재학생 국제학생 비율, 추가 에세이, 국제학생 영어 시험, 공립·사립, 갭이어 입학 연기, 잔고증명서 제출 시점, 재지원 공식 안내. <b>UC 특이 규칙</b> 버튼으로 UC 전용 규칙을 따로 볼 수 있습니다. 조건 옆의 <b>제외</b>를 누르면 반대로, 고른 조건에 해당하는 학교를 뺍니다(여러 조건을 함께 쓸 수 있고, 그 항목의 정보가 없는 학교는 남습니다). <b>UC 제외</b>는 UC 캠퍼스를 모두 뺍니다.</li>' +
+    '<li><b>요건 필터</b> 탭: SAT/ACT 필수 여부, 기본 에세이 필수 여부, Coalition(Scoir) 지원 가능 여부, 필요한 추천서 수(0부·1부 이하·2부 이하·3부), 인터뷰 유무, CS 복수전공 가능 여부, 재학생 국제학생 비율, 추가 에세이, 국제학생 영어 시험, 공립·사립, 갭이어 입학 연기, 잔고증명서 제출 시점, 재지원 공식 안내. <b>UC 특이 규칙</b> 버튼으로 UC 전용 규칙을 따로 볼 수 있습니다. 조건 옆의 <b>제외</b>를 누르면 반대로, 고른 조건에 해당하는 학교를 뺍니다(여러 조건을 함께 쓸 수 있고, 그 항목의 정보가 없는 학교는 남습니다). <b>UC 제외</b>는 UC 캠퍼스를, <b>아이비 제외</b>는 아이비리그 8개교를 모두 뺍니다.</li>' +
     '<li><b>내 점수</b> 탭의 SAT: 총점을 넣으면 학교별 SAT 중간 50%와 비교해 75% 이상(안정)·25–75%(적정)·25% 미만(상향)으로 표시하고, 그 위치로 학교를 거를 수 있습니다. 시험 미반영(Test-blind) 학교는 기본으로 포함합니다. <b>비교 기준</b>을 <b>코로나 전</b>으로 바꾸면 2019 가을 범위와 비교하며, 지금 미반영인 UC 같은 학교도 당시 점수로 위치가 나옵니다(참고).</li>' +
     '<li><b>지원 요건·국제</b> 시트: SAT 범위, 코로나 전 SAT, 내 SAT 위치, 기본 에세이, Coalition, 추천서, 인터뷰, CS 복수전공, 재학생·신입생 국제 비율, 국제 합격률을 한 표로 비교합니다.</li>' +
     '<li><b>내 점수</b> 탭의 영어: TOEFL·IELTS·Duolingo 점수를 넣으면 <b>영어 요건</b> 시트에서 충족은 초록, 미달은 빨강으로 표시됩니다. TOEFL은 0~120(구) 또는 1~6(신) 점수 모두 입력 가능하며, 다른 척도와 비교할 때는 ETS 환산표로 대략 비교(≈ 표시)합니다.</li>' +
@@ -2520,7 +2523,7 @@ function flagTabs(){
   const set = id => !!el$(id).value;
   const on = {
     home: !!st.q || st.rounds.size > 0 || st.n !== 100,
-    filter: [...document.querySelectorAll('.rpanel[data-p="filter"] select')].some(x => x.value) || exOn.has("uc"),
+    filter: [...document.querySelectorAll('.rpanel[data-p="filter"] select')].some(x => x.value) || Object.keys(EXG).some(k => exOn.has(k)),
     map: Object.values(GEO_FILTERS).some(set) || st.onlySaved,
     score: set("fSatPos") || el$("onlyMeet").checked
   };
@@ -3077,10 +3080,12 @@ function spMatch(s, v){
 /* ---------- 요건 필터: 제외 ---------- */
 // dropdown id -> its key in st; test_exclude.mjs fails when a new 요건 필터 dropdown is missing here
 const EXK = {fTest:"test", fRec:"rec", fMainEss:"mainEss", fCoal:"coal", fIv:"iv", fCs:"cs", fUnit:"unit", fIntl:"intl", fEss:"ess", fEng:"eng", fCtrl:"ctrl", fDefer:"def", fBank:"bank", fReapply:"ra", fSpecial:"sp"};
-const exOn = new Set();   // keys whose 제외 button is pressed; "uc" is UC 제외, which has no dropdown
+const IVY = ["brown","columbia","cornell","dartmouth","harvard","penn","princeton","yale"];
+const EXG = {uc: isUC, ivy: s => IVY.includes(s.id)};   // school groups with a 제외 button of their own, no dropdown
+const exOn = new Set();   // keys (of EXK or EXG) whose 제외 button is pressed
 // a school stays when it passes the other filters and does not match any excluded choice, each tried alone
 function matches(s){
-  if(exOn.has("uc") && isUC(s)) return false;
+  if(Object.keys(EXG).some(k => exOn.has(k) && EXG[k](s))) return false;
   const ks = [...exOn].filter(k => st[k]);
   if(!ks.length) return matchAll(s);
   const vs = ks.map(k => st[k]);
@@ -3090,15 +3095,16 @@ function matches(s){
   return keep;
 }
 (function(){
-  const add = (el, key, text, label, title) => {
+  const add = (box, key, text, label, title) => {
     const b = document.createElement("button");
     b.className = "rb ex"; b.textContent = text; b.title = title;
     b.setAttribute("aria-label", label); b.setAttribute("aria-pressed", "false");
     b.addEventListener("click", () => { exOn.has(key) ? exOn.delete(key) : exOn.add(key); b.setAttribute("aria-pressed", String(exOn.has(key))); render(); });
-    el.after(b);
+    box.append(b);
   };
-  Object.entries(EXK).forEach(([id, key]) => { const sel = document.getElementById(id); add(sel, key, "제외", sel.getAttribute("aria-label") + " 제외", "고른 조건에 해당하는 학교를 목록에서 뺍니다"); });
-  add(document.getElementById("ucBtn"), "uc", "UC 제외", "UC 제외", "UC " + S.filter(isUC).length + "개 캠퍼스를 목록에서 뺍니다");
+  Object.entries(EXK).forEach(([id, key]) => { const sel = document.getElementById(id); add(sel.parentElement, key, "제외", sel.getAttribute("aria-label") + " 제외", "고른 조건에 해당하는 학교를 목록에서 뺍니다"); });
+  add(document.getElementById("ucBtn").parentElement, "uc", "UC 제외", "UC 제외", "UC " + S.filter(isUC).length + "개 캠퍼스를 목록에서 뺍니다");
+  add(document.getElementById("ivyBox"), "ivy", "아이비 제외", "아이비리그 제외", "아이비리그 " + IVY.length + "개교를 목록에서 뺍니다");
   document.getElementById("resetBtn").addEventListener("click", () => { exOn.clear(); document.querySelectorAll(".rb.ex").forEach(b => b.setAttribute("aria-pressed", "false")); render(); });
 })();
 /* ---------- boot ---------- */
